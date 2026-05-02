@@ -1,0 +1,136 @@
+// Prisma Schema for ClipForge
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projects     Project[]
+}
+
+model Project {
+  id           String          @id @default(uuid())
+  userId       String?
+  user         User?           @relation(fields: [userId], references: [id])
+  title        String
+  status       String          @default("pending") // pending | downloading | analyzing | generating | completed | failed
+  clipCount    Int             @default(3) // 1-12
+  clipDuration Int             @default(60) // 30, 60, 90, 120, 180
+  metadata     String?         // JSON string
+  errorMessage String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  sourceVideo  SourceVideo?
+  clips        GeneratedClip[]
+}
+
+model SourceVideo {
+  id                    String          @id @default(uuid())
+  projectId             String          @unique
+  project               Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceType            String          // youtube | upload
+  sourceUrl             String?
+  filePath              String?
+  fileName              String?
+  durationSeconds       Float?
+  resolution            String?
+  metadata              String?         // JSON: title, description, tags, channel
+  transcriptRaw         String?
+  transcriptTimestamped String?         // JSON: word-level timestamps
+  sceneTimestamps       String?         // JSON: scene boundaries
+  createdAt             DateTime        @default(now())
+  clips                 GeneratedClip[]
+}
+
+model GeneratedClip {
+  id              String       @id @default(uuid())
+  projectId       String
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceVideoId   String
+  sourceVideo     SourceVideo  @relation(fields: [sourceVideoId], references: [id], onDelete: Cascade)
+  clipIndex       Int          @default(0)
+  startTime       Float
+  endTime         Float
+  duration        Float
+  viralScore      Float        @default(0)
+  hookTitle       String?
+  hookSuggestions String?      // JSON array
+  status          String       @default("pending") // pending | processing | completed | failed
+  filePath        String?
+  previewPath     String?
+  errorMessage    String?
+  createdAt       DateTime     @default(now())
+  settings        ClipSettings?
+  captions        Caption[]
+  thumbnail       Thumbnail?
+  exportJobs      ExportJob[]
+}
+
+model ClipSettings {
+  id               String        @id @default(uuid())
+  clipId           String        @unique
+  clip             GeneratedClip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  aspectRatio      String        @default("9:16") // 9:16, 1:1, 4:5, 16:9
+  quality          String        @default("720p") // 480p, 720p, 1080p
+  captionStyle     String        @default("modern") // clean, bold, karaoke, modern, minimal
+  fontSize         Int           @default(24)
+  fontColor        String        @default("#FFFFFF")
+  fontFamily       String        @default("Inter")
+  captionPosition  String        @default("bottom") // bottom, center, top
+  captionBackground Boolean      @default(true)
+  captionBgColor   String        @default("#000000CC")
+  captionShadow    Boolean       @default(true)
+  captionAnimation String        @default("none") // none, fade, typewriter, highlight
+  showHook         Boolean       @default(true)
+  hookPosition     String        @default("top") // top, center
+}
+
+model Caption {
+  id             String        @id @default(uuid())
+  clipId         String
+  clip           GeneratedClip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  startTime      Float
+  endTime        Float
+  text           String
+  words          String?       // JSON array of words
+  wordTimestamps String?       // JSON array of timestamps
+  orderIndex     Int           @default(0)
+}
+
+model Thumbnail {
+  id             String        @id @default(uuid())
+  clipId         String        @unique
+  clip           GeneratedClip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  filePath       String?
+  templateId     String        @default("default")
+  titleText      String?
+  hasEmoji       Boolean       @default(false)
+  hasOutline     Boolean       @default(true)
+  hasBlurBg      Boolean       @default(true)
+  customizations String?       // JSON
+}
+
+model ExportJob {
+  id           String        @id @default(uuid())
+  clipId       String
+  clip         GeneratedClip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  status       String        @default("queued") // queued | processing | completed | failed
+  outputPath   String?
+  fileSizeBytes Int?
+  format       String        @default("mp4")
+  progress     Int           @default(0)
+  errorMessage String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime      @default(now())
+}
