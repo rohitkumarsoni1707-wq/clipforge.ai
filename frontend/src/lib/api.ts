@@ -78,6 +78,8 @@ export const QUALITY_OPTIONS = [
   { value: '480p', label: '480p', desc: 'SD' },
   { value: '720p', label: '720p', desc: 'HD' },
   { value: '1080p', label: '1080p', desc: 'Full HD' },
+  { value: '1440p', label: '1440p', desc: '2K QHD' },
+  { value: '4k', label: '4K', desc: 'Ultra HD' },
 ];
 
 export const CAPTION_STYLES = [
@@ -86,6 +88,10 @@ export const CAPTION_STYLES = [
   { value: 'karaoke', label: 'Karaoke', desc: 'Highlight words as spoken', preview: 'Aa' },
   { value: 'modern', label: 'Modern', desc: 'Social media style', preview: 'Aa' },
   { value: 'minimal', label: 'Minimal', desc: 'Subtle, clean look', preview: 'Aa' },
+  { value: 'neon', label: 'Neon', desc: 'Glowing bright text', preview: 'Aa' },
+  { value: 'pop', label: 'Pop', desc: 'Pop-art contrasting text', preview: 'Aa' },
+  { value: 'cinematic', label: 'Cinematic', desc: 'Elegant and elegant', preview: 'Aa' },
+  { value: 'tiktok', label: 'TikTok', desc: 'Classic TikTok style', preview: 'Aa' },
 ];
 
 export type ProjectStatus = 'pending' | 'downloading' | 'analyzing' | 'generating' | 'completed' | 'failed';

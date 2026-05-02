@@ -48,9 +48,11 @@ const config = {
     '480p': { width: 854, height: 480, bitrate: '1500k' },
     '720p': { width: 1280, height: 720, bitrate: '3000k' },
     '1080p': { width: 1920, height: 1080, bitrate: '5000k' },
+    '1440p': { width: 2560, height: 1440, bitrate: '8000k' },
+    '4k': { width: 3840, height: 2160, bitrate: '15000k' },
   },
 
-  captionStyles: ['clean', 'bold', 'karaoke', 'modern', 'minimal'],
+  captionStyles: ['clean', 'bold', 'karaoke', 'modern', 'minimal', 'neon', 'pop', 'cinematic', 'tiktok'],
 };
 
 export default config;

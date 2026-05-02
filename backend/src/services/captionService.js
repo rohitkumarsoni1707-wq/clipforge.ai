@@ -68,7 +68,78 @@ const STYLE_PRESETS = {
     marginV: 50,
     alignment: 2,
   },
+  neon: {
+    fontName: 'Courier New',
+    fontSize: 26,
+    primaryColour: '&H00FFFFFF',
+    outlineColour: '&H00FF00FF',
+    backColour: '&H00000000',
+    bold: 1,
+    outline: 3,
+    shadow: 0,
+    marginV: 60,
+    alignment: 2,
+  },
+  pop: {
+    fontName: 'Comic Sans MS',
+    fontSize: 28,
+    primaryColour: '&H0000FFFF',
+    outlineColour: '&H00000000',
+    backColour: '&H00000000',
+    bold: 1,
+    outline: 3,
+    shadow: 3,
+    marginV: 50,
+    alignment: 2,
+  },
+  cinematic: {
+    fontName: 'Georgia',
+    fontSize: 20,
+    primaryColour: '&H00F0F0F0',
+    outlineColour: '&H00000000',
+    backColour: '&H00000000',
+    bold: 0,
+    outline: 1,
+    shadow: 0,
+    marginV: 40,
+    alignment: 2,
+  },
+  tiktok: {
+    fontName: 'Arial',
+    fontSize: 24,
+    primaryColour: '&H00FFFFFF',
+    outlineColour: '&H00000000',
+    backColour: '&H99000000',
+    bold: 1,
+    outline: 0,
+    shadow: 0,
+    marginV: 65,
+    alignment: 2,
+    borderStyle: 3,
+  },
 };
+
+const EMOJI_MAP = {
+  'happy': '😄', 'money': '💰', 'cash': '💸', 'fire': '🔥',
+  'crazy': '🤯', 'sad': '😢', 'love': '❤️', 'wow': '😲',
+  'boom': '💥', 'rocket': '🚀', 'growth': '📈', '100': '💯',
+  'win': '🏆', 'loss': '📉', 'brain': '🧠', 'idea': '💡',
+  'time': '⏳', 'stop': '🛑', 'go': '🟢', 'check': '✅',
+  'warning': '⚠️', 'king': '👑', 'queen': '👑', 'dog': '🐶',
+  'cat': '🐱', 'food': '🍔', 'coffee': '☕', 'work': '💼',
+  'code': '💻', 'sleep': '😴', 'angry': '😡', 'laugh': '😂',
+  'music': '🎵', 'sun': '☀️', 'moon': '🌙', 'star': '⭐',
+};
+
+function addEmoji(text) {
+  const words = text.toLowerCase().split(/[\s,.-]+/);
+  for (const word of words) {
+    if (EMOJI_MAP[word]) {
+      return text + ' ' + EMOJI_MAP[word];
+    }
+  }
+  return text;
+}
 
 /**
  * Convert seconds to ASS timestamp format (h:mm:ss.cc)
@@ -152,6 +223,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     const startTime = toAssTime(caption.startTime);
     const endTime = toAssTime(caption.endTime);
     let text = caption.text.replace(/\n/g, '\\N');
+    
+    // Add professional emojis to the text
+    text = addEmoji(text);
 
     // Apply karaoke effect if style is karaoke and word timestamps exist
     if (styleName === 'karaoke' && caption.words && caption.wordTimestamps) {
