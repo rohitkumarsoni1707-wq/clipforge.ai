@@ -89,27 +89,16 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
     loadProject();
   }
 
-  async function handleDownload(clipId: string) {
+  function handleDownload(clipId: string) {
     try {
       const url = api.downloadClip(clipId);
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Download failed');
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = blobUrl;
-      // Extract filename from Content-Disposition header or use default
-      const disposition = response.headers.get('Content-Disposition');
-      let fileName = `clip_${clipId.slice(0, 8)}.mp4`;
-      if (disposition) {
-        const match = disposition.match(/filename="?([^";\n]+)"?/);
-        if (match) fileName = match[1];
-      }
-      link.download = fileName;
+      link.href = url;
+      link.setAttribute('download', '');
+      link.target = '_blank';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
     } catch (err) {
       console.error('Download error:', err);
       alert('Download failed. Please try again.');
@@ -119,7 +108,9 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   async function handleExportAll() {
     const completedClipsList = project?.clips.filter(c => c.status === 'completed') || [];
     for (const clip of completedClipsList) {
-      await handleDownload(clip.id);
+      handleDownload(clip.id);
+      // Short delay to avoid browser popup/spam blockers when downloading multiple files
+      await new Promise(resolve => setTimeout(resolve, 800));
     }
   }
 
