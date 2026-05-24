@@ -51,12 +51,12 @@ export const api = {
   // Export
   exportClip: (id: string) =>
     fetch(`${API_BASE}/api/clips/${id}/export`, { method: 'POST' }).then(r => r.json()),
-  downloadClip: (id: string) => `${API_BASE}/api/clips/${id}/download`,
+  downloadClip: (id: string) => `${API_BASE}/api/clips/${id}/download/clip.mp4`,
   exportAll: (projectId: string) =>
     fetch(`${API_BASE}/api/projects/${projectId}/export-all`, { method: 'POST' }).then(r => r.json()),
 
   // Static files
-  storageUrl: (path: string) => `${API_BASE}${path}`,
+  storageUrl: (path: string) => path?.startsWith('http') ? path : `${API_BASE}${path}`,
 };
 
 export const CLIP_DURATIONS = [

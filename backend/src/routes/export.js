@@ -63,8 +63,8 @@ router.get('/exports/:id/status', asyncHandler(async (req, res) => {
   });
 }));
 
-// GET /api/clips/:id/download - Download finished clip
-router.get('/clips/:id/download', asyncHandler(async (req, res) => {
+// GET /api/clips/:id/download or /api/clips/:id/download/clip.mp4
+router.get(['/clips/:id/download', '/clips/:id/download/clip.mp4'], asyncHandler(async (req, res) => {
   const clip = await prisma.generatedClip.findUnique({
     where: { id: req.params.id },
     include: { project: { select: { title: true } } },
@@ -72,6 +72,11 @@ router.get('/clips/:id/download', asyncHandler(async (req, res) => {
 
   if (!clip) throw new AppError('Clip not found', 404);
   if (!clip.filePath) throw new AppError('Clip file path not set', 404);
+
+  // If the file path is a remote URL (Firebase), redirect to it
+  if (clip.filePath.startsWith('http://') || clip.filePath.startsWith('https://')) {
+    return res.redirect(clip.filePath);
+  }
 
   // Resolve to absolute path
   const absolutePath = path.resolve(clip.filePath);

@@ -13,6 +13,9 @@ const config = {
   databaseUrl: process.env.DATABASE_URL || 'file:./dev.db',
   redisUrl: process.env.REDIS_URL || null,
 
+  firebaseServiceAccountKeyPath: process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH,
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
+  firebaseStorageBucket: process.env.FIREBASE_STORAGE_BUCKET,
   storage: {
     basePath: path.resolve(process.env.STORAGE_PATH || path.join(__dirname, '../../storage')),
     uploadsDir: 'uploads',

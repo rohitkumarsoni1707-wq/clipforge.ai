@@ -6,7 +6,7 @@ let ioInstance = null;
 export function setupSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: config.frontendUrl,
+      origin: [config.frontendUrl, 'http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001'],
       methods: ['GET', 'POST'],
     },
     transports: ['websocket', 'polling'],

@@ -1,0 +1,207 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// User model — synced with Clerk via webhook
+// ─────────────────────────────────────────────
+model User {
+  id                 String    @id @default(cuid())
+  clerkId            String    @unique
+  email              String    @unique
+  name               String?
+  avatar             String?
+  role               Role      @default(USER)
+  plan               Plan      @default(FREE)
+  stripeCustomerId   String?   @unique
+  subscriptionId     String?
+  subscriptionStatus String?
+  aiCredits          Int       @default(10)
+  storageUsedMB      Float     @default(0)
+  storageLimit       Float     @default(500)
+  isBanned           Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  videos           Video[]
+  clips            Clip[]
+  subtitleProjects SubtitleProject[]
+  downloads        Download[]
+  payments         Payment[]
+}
+
+// ─────────────────────────────────────────────
+// Video — uploaded or YouTube-sourced
+// ─────────────────────────────────────────────
+model Video {
+  id                 String      @id @default(cuid())
+  userId             String
+  title              String
+  originalFilename   String?
+  sourceUrl          String?
+  sourceType         String      @default("upload") // upload | youtube
+  storageKey         String
+  storageUrl         String
+  thumbnailUrl       String?
+  duration           Float
+  width              Int
+  height             Int
+  fileSize           Int
+  format             String
+  status             VideoStatus @default(UPLOADING)
+  processingProgress Float       @default(0)
+  transcription      Json?
+  analysisData       Json?
+  silenceSegments    Json?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clips            Clip[]
+  subtitleProjects SubtitleProject[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────
+// Clip — generated from a Video
+// ─────────────────────────────────────────────
+model Clip {
+  id             String     @id @default(cuid())
+  videoId        String
+  userId         String
+  title          String
+  hookText       String?
+  description    String?
+  ctaText        String?
+  startTime      Float
+  endTime        Float
+  duration       Float
+  aspectRatio    String     @default("9:16")
+  viralityScore  Float?
+  storageKey     String?
+  storageUrl     String?
+  thumbnailUrl   String?
+  status         ClipStatus @default(PENDING)
+  renderProgress Float      @default(0)
+  subtitleData   Json?
+  styleData      Json?
+  zoomData       Json?
+  transitionData Json?
+  exportQuality  String     @default("1080p")
+  exportFormat   String     @default("mp4")
+  fileSize       Int?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  video     Video      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  downloads Download[]
+
+  @@index([videoId])
+  @@index([userId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────
+// SubtitleProject — per video subtitle set
+// ─────────────────────────────────────────────
+model SubtitleProject {
+  id           String   @id @default(cuid())
+  videoId      String
+  userId       String
+  language     String   @default("en")
+  provider     String   @default("whisper")
+  segments     Json
+  style        Json     @default("{\"fontSize\": 24, \"fontFamily\": \"Inter\", \"color\": \"#FFFFFF\", \"position\": \"bottom\", \"effect\": \"fade\"}")
+  translatedTo String[]
+  translations Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([videoId])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Download — track every export/download
+// ─────────────────────────────────────────────
+model Download {
+  id           String   @id @default(cuid())
+  userId       String
+  clipId       String
+  format       String
+  quality      String
+  fileSize     Int?
+  downloadedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clip Clip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Payment — Stripe payment records
+// ─────────────────────────────────────────────
+model Payment {
+  id              String   @id @default(cuid())
+  userId          String
+  stripePaymentId String   @unique
+  amount          Int
+  currency        String   @default("usd")
+  status          String
+  plan            Plan
+  interval        String
+  couponCode      String?
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Plan {
+  FREE
+  STARTER
+  PRO
+  BUSINESS
+}
+
+enum VideoStatus {
+  UPLOADING
+  UPLOADED
+  PROCESSING
+  TRANSCRIBING
+  ANALYZING
+  ANALYZED
+  READY
+  FAILED
+}
+
+enum ClipStatus {
+  PENDING
+  DETECTING
+  GENERATING
+  RENDERING
+  READY
+  FAILED
+  EXPORTED
+}

@@ -1,0 +1,184 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  clerkId       String?   @unique
+  email         String    @unique
+  name          String?
+  avatarUrl     String?
+  plan          Plan      @default(FREE)
+  credits       Int       @default(100)
+  creditsUsedThisMonth Int @default(0)
+  isAdmin       Boolean   @default(false)
+  isSuspended   Boolean   @default(false)
+  brandKit      Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  projects      Project[]
+  subscriptions Subscription[]
+  exports       Export[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeCustomerId    String?  @unique
+  stripeSubscriptionId String? @unique
+  stripePriceId       String?
+  plan                Plan
+  billing             Billing  @default(MONTHLY)
+  status              String   @default("active") // active, canceled, past_due
+  currentPeriodStart  DateTime?
+  currentPeriodEnd    DateTime?
+  cancelAtPeriodEnd   Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("subscriptions")
+}
+
+model Project {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  sourceType    SourceType
+  sourceUrl     String?       // YouTube URL or uploaded file URL
+  fileKey       String?       // R2/S3 object key
+  duration      Float?        // seconds
+  language      String        @default("auto")
+  genre         String        @default("auto")
+  clipLength    String        @default("30s")
+  clipCount     Int           @default(6)
+  subtitleStyle String        @default("karaoke")
+  agenticMode   Boolean       @default(false)
+  status        ProjectStatus @default(QUEUED)
+  jobId         String?       // BullMQ job ID
+  error         String?
+  creditsUsed   Int           @default(0)
+  transcription Json?         // Whisper output
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  clips         Clip[]
+
+  @@map("projects")
+}
+
+model Clip {
+  id            String     @id @default(cuid())
+  projectId     String
+  project       Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title         String
+  startTime     Float      // seconds
+  endTime       Float      // seconds
+  duration      Float      // seconds
+  fileKey       String?    // Rendered clip R2/S3 key
+  fileUrl       String?
+  thumbnailKey  String?
+  thumbnailUrl  String?
+  viralScore    Float?
+  engagementScore Float?
+  hookScore     Float?
+  retentionScore Float?
+  trendingPotential Float?
+  captions      Json?      // Word-level caption data
+  captionStyle  String     @default("karaoke")
+  aiTitle       String?
+  aiHashtags    String[]
+  aiDescription String?
+  improvements  String[]
+  strengths     String[]
+  status        ClipStatus @default(PROCESSING)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  exports       Export[]
+
+  @@map("clips")
+}
+
+model Export {
+  id          String       @id @default(cuid())
+  clipId      String
+  clip        Clip         @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  format      ExportFormat
+  quality     String       // 480p, 720p, 1080p, 2K, 4K
+  fps         Int          // 24, 30, 60
+  fileKey     String?
+  fileUrl     String?
+  fileSize    BigInt?
+  status      ExportStatus @default(QUEUED)
+  jobId       String?
+  createdAt   DateTime     @default(now())
+  completedAt DateTime?
+
+  @@map("exports")
+}
+
+// ————— Enums —————
+enum Plan {
+  FREE
+  PRO
+  BUSINESS
+  ENTERPRISE
+}
+
+enum Billing {
+  MONTHLY
+  ANNUAL
+}
+
+enum SourceType {
+  YOUTUBE
+  UPLOAD
+  VIMEO
+  LOOM
+}
+
+enum ProjectStatus {
+  QUEUED
+  DOWNLOADING
+  TRANSCRIBING
+  ANALYZING
+  CLIPPING
+  CAPTIONING
+  SCORING
+  COMPLETED
+  FAILED
+}
+
+enum ClipStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ExportFormat {
+  MP4
+  MOV
+  WEBM
+}
+
+enum ExportStatus {
+  QUEUED
+  RENDERING
+  COMPLETED
+  FAILED
+}

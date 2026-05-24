@@ -1,0 +1,19 @@
+{
+  "hosting": {
+    "source": "frontend",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": {
+          "serviceId": "clipforge-api",
+          "region": "us-central1"
+        }
+      }
+    ]
+  }
+}

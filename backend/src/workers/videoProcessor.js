@@ -20,6 +20,7 @@ import { findBestClipSegments, generateEvenClips } from '../services/clipService
 import { generateHooks } from '../services/hookService.js';
 import { generateASS } from '../services/captionService.js';
 import { generateThumbnail } from '../services/thumbnailService.js';
+import { bucket, uploadToFirebase } from '../services/firebaseService.js';
 import { emitProgress } from '../socket.js';
 import queue from './queue.js';
 
@@ -292,11 +293,33 @@ export function registerVideoProcessor() {
             templateId: 'default',
           });
 
+          // Upload to Firebase if configured
+          let finalClipPath = clipOutputPath;
+          let finalPreviewPath = previewPath;
+          let finalThumbPath = thumbPath;
+
+          if (bucket) {
+            try {
+              finalClipPath = await uploadToFirebase(clipOutputPath, `clips/${clip.id}.mp4`);
+              finalPreviewPath = await uploadToFirebase(previewPath, `previews/${clip.id}.mp4`);
+              finalThumbPath = await uploadToFirebase(thumbPath, `thumbnails/${clip.id}.jpg`);
+              
+              // Clean up local files after successful upload to save disk space
+              fs.unlinkSync(clipOutputPath);
+              fs.unlinkSync(previewPath);
+              fs.unlinkSync(thumbPath);
+              if (fs.existsSync(assPath)) fs.unlinkSync(assPath);
+            } catch (uploadError) {
+              console.error(`Firebase upload failed for clip ${clip.id}:`, uploadError);
+              // Fallback to local paths if upload fails
+            }
+          }
+
           // Create thumbnail record
           await prisma.thumbnail.create({
             data: {
               clipId: clip.id,
-              filePath: thumbPath,
+              filePath: finalThumbPath,
               titleText: selectedHook,
             },
           });
@@ -306,8 +329,8 @@ export function registerVideoProcessor() {
             where: { id: clip.id },
             data: {
               status: 'completed',
-              filePath: clipOutputPath,
-              previewPath: previewPath,
+              filePath: finalClipPath,
+              previewPath: finalPreviewPath,
             },
           });
         } catch (clipError) {
