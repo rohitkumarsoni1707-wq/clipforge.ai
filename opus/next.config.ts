@@ -23,24 +23,8 @@ const nextConfig: NextConfig = {
     "ioredis",
   ],
 
-  // Cross-Origin Isolation headers for FFmpeg.wasm
-  async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          {
-            key: "Cross-Origin-Opener-Policy",
-            value: "same-origin",
-          },
-          {
-            key: "Cross-Origin-Embedder-Policy",
-            value: "require-corp",
-          },
-        ],
-      },
-    ];
-  },
+  // Cross-Origin Isolation headers removed temporarily so external videos can load
+
 
   // Redirect www to non-www
   async redirects() {

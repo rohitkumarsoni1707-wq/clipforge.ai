@@ -33,9 +33,10 @@ const mockHooks = [
 ];
 
 export default function EditorPage({ params }: { params: { id: string } }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration] = useState(58.4);
+  const [duration, setDuration] = useState(58.4); // Will be updated by video metadata
   const [volume, setVolume] = useState(80);
   const [zoom, setZoom] = useState(1);
   const [activeTab, setActiveTab] = useState<"subtitles" | "style" | "ai" | "export">("subtitles");
@@ -62,6 +63,36 @@ export default function EditorPage({ params }: { params: { id: string } }) {
       if (p >= 100) { p = 100; clearInterval(iv); }
       setRenderProgress(Math.min(p, 100));
     }, 300);
+  };
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (playing) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play();
+      }
+      setPlaying(!playing);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      setCurrentTime(videoRef.current.currentTime);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (videoRef.current) {
+      setDuration(videoRef.current.duration);
+    }
+  };
+
+  const handleSeek = (time: number) => {
+    setCurrentTime(time);
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+    }
   };
 
   return (
@@ -97,17 +128,27 @@ export default function EditorPage({ params }: { params: { id: string } }) {
           {/* Video preview */}
           <div className="flex-1 flex items-center justify-center bg-black p-4 overflow-hidden">
             <div
-              className="relative bg-surface-active rounded-xl overflow-hidden shadow-elevated"
+              className="relative bg-black rounded-xl overflow-hidden shadow-elevated"
               style={{
                 aspectRatio: selectedRatio.replace(":", "/"),
                 maxHeight: "100%",
                 maxWidth: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              {/* Fake video frame */}
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-accent/10 flex items-center justify-center">
-                <div className="text-center text-white/40 text-xs">Video Preview</div>
-              </div>
+              {/* Actual Video Element */}
+              <video
+                ref={videoRef}
+                src="https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+                className="w-full h-full object-cover"
+                onTimeUpdate={handleTimeUpdate}
+                onLoadedMetadata={handleLoadedMetadata}
+                onEnded={() => setPlaying(false)}
+                onClick={togglePlay}
+                playsInline
+              />
               {/* Subtitle overlay */}
               {selectedSubtitle !== null && (
                 <div className="absolute bottom-6 left-3 right-3 text-center">
@@ -140,7 +181,7 @@ export default function EditorPage({ params }: { params: { id: string } }) {
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const x = (e.clientX - rect.left) / rect.width;
-                setCurrentTime(x * duration);
+                handleSeek(x * duration);
               }}
             >
               <div className="h-full bg-gradient-to-r from-primary to-primary-light rounded-full" style={{ width: `${timePercent}%` }} />
@@ -148,21 +189,24 @@ export default function EditorPage({ params }: { params: { id: string } }) {
             </div>
             {/* Controls row */}
             <div className="flex items-center gap-3">
-              <button className="text-text-muted hover:text-text-primary transition-colors" id="editor-skip-back"><SkipBack className="w-4 h-4" /></button>
+              <button className="text-text-muted hover:text-text-primary transition-colors" id="editor-skip-back" onClick={() => handleSeek(Math.max(0, currentTime - 5))}><SkipBack className="w-4 h-4" /></button>
               <button
                 id="editor-play-pause"
-                onClick={() => setPlaying(!playing)}
+                onClick={togglePlay}
                 className="w-8 h-8 rounded-full bg-primary flex items-center justify-center hover:bg-primary-dark transition-colors"
               >
-                {playing ? <Pause className="w-4 h-4 text-white" /> : <Play className="w-4 h-4 text-white fill-white" />}
+                {playing ? <Pause className="w-4 h-4 text-white" /> : <Play className="w-4 h-4 text-white fill-white ml-0.5" />}
               </button>
-              <button className="text-text-muted hover:text-text-primary transition-colors" id="editor-skip-fwd"><SkipForward className="w-4 h-4" /></button>
+              <button className="text-text-muted hover:text-text-primary transition-colors" id="editor-skip-fwd" onClick={() => handleSeek(Math.min(duration, currentTime + 5))}><SkipForward className="w-4 h-4" /></button>
               <span className="text-xs font-mono text-text-muted ml-2">
                 {Math.floor(currentTime / 60)}:{String(Math.floor(currentTime % 60)).padStart(2,"0")} / {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2,"0")}
               </span>
               <div className="ml-auto flex items-center gap-2">
                 <Volume2 className="w-4 h-4 text-text-muted" />
-                <input id="editor-volume" type="range" min={0} max={100} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-20 accent-violet-500" />
+                <input id="editor-volume" type="range" min={0} max={100} value={volume} onChange={(e) => {
+                  setVolume(Number(e.target.value));
+                  if (videoRef.current) videoRef.current.volume = Number(e.target.value) / 100;
+                }} className="w-20 accent-violet-500" />
                 <button id="editor-zoom-out" onClick={() => setZoom(z => Math.max(0.5, z - 0.25))} className="text-text-muted hover:text-text-primary"><ZoomOut className="w-4 h-4" /></button>
                 <span className="text-xs font-mono text-text-muted">{zoom}x</span>
                 <button id="editor-zoom-in" onClick={() => setZoom(z => Math.min(3, z + 0.25))} className="text-text-muted hover:text-text-primary"><ZoomIn className="w-4 h-4" /></button>
@@ -175,7 +219,7 @@ export default function EditorPage({ params }: { params: { id: string } }) {
             <div className="h-14 relative bg-surface-hover rounded-xl overflow-hidden cursor-pointer"
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
-                setCurrentTime((e.clientX - rect.left) / rect.width * duration);
+                handleSeek((e.clientX - rect.left) / rect.width * duration);
               }}
             >
               {/* Subtitle blocks */}
@@ -183,10 +227,10 @@ export default function EditorPage({ params }: { params: { id: string } }) {
                 <div
                   key={sub.id}
                   className={cn(
-                    "absolute top-2 bottom-2 rounded-lg border cursor-pointer transition-all text-[10px] px-1.5 flex items-center overflow-hidden",
+                    "absolute top-2 bottom-2 rounded-lg border cursor-pointer transition-all text-[10px] px-2 flex items-center overflow-hidden shadow-sm",
                     selectedSubtitle === sub.id - 1
-                      ? "bg-primary/40 border-primary"
-                      : "bg-primary/15 border-primary/30 hover:border-primary/60"
+                      ? "bg-primary/50 border-primary shadow-glow-sm z-10"
+                      : "bg-primary/20 border-primary/40 hover:border-primary hover:bg-primary/30"
                   )}
                   style={{ left: `${(sub.start / duration) * 100}%`, width: `${((sub.end - sub.start) / duration) * 100}%` }}
                   onClick={(e) => { e.stopPropagation(); setSelectedSubtitle(sub.id - 1); }}
@@ -251,7 +295,7 @@ export default function EditorPage({ params }: { params: { id: string } }) {
                     </div>
                     {selectedSubtitle === i ? (
                       <textarea
-                        className="w-full bg-transparent text-sm text-text-primary outline-none resize-none"
+                        className="w-full bg-surface-hover border border-primary/40 focus:border-primary focus:bg-surface-active rounded-lg p-2 text-sm text-text-primary outline-none resize-none transition-all"
                         value={subtitleText[i]}
                         onChange={(e) => {
                           const newTexts = [...subtitleText];
